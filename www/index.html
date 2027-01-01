@@ -3,27 +3,104 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-<title>牛津5000词 · 美式演说阅读器</title>
+<title>牛津5000词 · 美式演说100篇</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#f7f8fa;color:#2c3e50;padding:60px 0 40px}
-.nav{position:fixed;top:0;left:0;right:0;height:54px;background:#fff;border-bottom:1px solid #e5e7eb;display:flex;align-items:center;overflow-x:auto;padding:0 12px;gap:8px;z-index:100}
-.btn{padding:6px 14px;border-radius:16px;border:none;background:#f0f2f5;color:#555;font-size:14px;white-space:nowrap}
-.btn.active{background:#2563eb;color:#fff;font-weight:bold}
-.box{max-width:680px;margin:0 auto;padding:16px}
-.title{font-size:20px;font-weight:bold;margin-bottom:16px;color:#111;line-height:1.4}
-.p{background:#fff;padding:16px;border-radius:10px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
-.en{font-size:17px;line-height:1.7;color:#1f2937;margin-bottom:10px}
-.zh{font-size:14px;line-height:1.6;color:#6b7280}
+:root {
+  --bg-page: #f7f8fa;
+  --bg-card: #ffffff;
+  --bg-nav: #ffffff;
+  --border-color: #e5e7eb;
+  --text-main: #1f2937;
+  --text-title: #111827;
+  --text-sub: #6b7280;
+  --select-bg: #f9fafb;
+  --select-border: #d1d5db;
+  --btn-bg: #2563eb;
+  --btn-disabled: #cbd5e1;
+  --shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+
+body.dark {
+  --bg-page: #0f172a;
+  --bg-card: #1e293b;
+  --bg-nav: #1e293b;
+  --border-color: #334155;
+  --text-main: #e2e8f0;
+  --text-title: #f8fafc;
+  --text-sub: #94a3b8;
+  --select-bg: #0f172a;
+  --select-border: #475569;
+  --btn-bg: #3b82f6;
+  --btn-disabled: #334155;
+  --shadow: 0 1px 3px rgba(0,0,0,0.4);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg-page);
+  color: var(--text-main);
+  padding: 64px 0 40px;
+  transition: background 0.25s, color 0.25s;
+}
+.nav {
+  position: fixed; top: 0; left: 0; right: 0; height: 56px;
+  background: var(--bg-nav);
+  border-bottom: 1px solid var(--border-color);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 10px; gap: 6px; z-index: 100;
+  transition: background 0.25s, border-color 0.25s;
+}
+.nav select {
+  flex: 1; min-width: 0; height: 36px; padding: 0 8px;
+  border-radius: 8px; border: 1px solid var(--select-border);
+  background: var(--select-bg); color: var(--text-title);
+  font-size: 13px; outline: none;
+}
+.nav button {
+  height: 36px; padding: 0 10px; border-radius: 8px; border: none;
+  background: var(--btn-bg); color: #fff; font-size: 13px;
+  font-weight: bold; white-space: nowrap; cursor: pointer;
+}
+.nav button:disabled { background: var(--btn-disabled); color: #94a3b8; }
+.nav .btn-import { background: #10b981; }
+.nav .btn-theme { background: #64748b; padding: 0 9px; font-size: 15px; }
+body.dark .nav .btn-theme { background: #f59e0b; color: #0f172a; }
+
+.box { max-width: 680px; margin: 0 auto; padding: 16px; }
+.title {
+  font-size: 18px; font-weight: bold; margin-bottom: 16px;
+  color: var(--text-title); line-height: 1.4;
+}
+.p {
+  background: var(--bg-card); padding: 16px; border-radius: 10px;
+  margin-bottom: 14px; box-shadow: var(--shadow);
+  transition: background 0.25s;
+}
+.en { font-size: 17px; line-height: 1.7; color: var(--text-main); margin-bottom: 10px; }
+.zh { font-size: 14px; line-height: 1.6; color: var(--text-sub); }
+.empty-tip {
+  text-align: center; padding: 60px 20px; color: var(--text-sub);
+  background: var(--bg-card); border-radius: 12px; line-height: 1.8;
+}
 </style>
 </head>
 <body>
-<div class="nav" id="nav"></div>
+
+<div class="nav">
+  <button id="prevBtn" onclick="changeArt(-1)">上一篇</button>
+  <select id="artSelect" onchange="show(parseInt(this.value,10), false)"></select>
+  <button id="nextBtn" onclick="changeArt(1)">下一篇</button>
+  <button class="btn-theme" id="themeBtn" onclick="toggleTheme()" title="切换夜间/日间模式">🌙</button>
+  <button class="btn-import" onclick="document.getElementById('fileInput').click()">导入TXT</button>
+  <input type="file" id="fileInput" accept=".txt" style="display:none" onchange="handleFile(event)" />
+</div>
+
 <div class="box" id="box"></div>
+
 <script>
-const A = [
+const DEFAULT_ARTICLES = [
   {
-    t: "第1篇·破冰社交",
     h: "第 1 篇 / 共 100 篇 | 英文总词数：376 词（含牛津5000词：50 词）",
     c: [
       { e: "Have you ever walked into a networking event in New York, smiled brightly, and then frozen the second someone asked, \"So, what do you do?\" Let's be honest. Most of us treat small talk like an awkward chore we just have to endure. We hesitate, offer a vague answer, and immediately retreat to the snack table. Here is the reality: in American culture, small talk isn't a trivial waste of time. It is the ultimate social bridge that turns total strangers into lifelong allies.", z: "你是否曾走进纽约的一场社交派对，脸上挂着灿烂的微笑，却在别人问出“嘿，你是做什么的”那一秒瞬间僵住？说实话，我们大多数人都把闲聊当成一件不得不硬着头皮忍受的尴尬差事。我们支支吾吾，给出一个含糊不清的回答，然后立刻撤退到零食桌旁。但现实是：在美国文化里，闲聊绝不是微不足道的时间浪费。它是终极的社交桥梁，能把彻头彻尾的陌生人变成一辈子的盟友。" },
@@ -31,110 +108,145 @@ const A = [
       { e: "Take my friend David, an ambitious software engineer who relocated to Seattle last year. At first, he would avoid casual encounters in the office kitchen because he felt uncomfortable talking about non-work topics. Everything shifted when he decided to adopt a simple habit: asking one thoughtful question and sharing a tiny detail about his own life. One Tuesday morning, he complimented a colleague on a vintage jacket. That thirty-second exchange revealed they both loved classic rock music. Two months later, that exact colleague recommended David to lead a high-profile project across departments.", z: "拿我的朋友大卫来说，他是一位雄心勃勃的软件工程师，去年刚搬到西雅图。起初，他总是刻意回避在办公室茶水间里的偶遇，因为聊工作以外的话题让他浑身不自在。直到他决定养成一个简单的习惯，一切才发生转变：问一个走心的问题，并分享自己生活中的一个微小细节。某个周二早上，他夸赞了一位同事的复古夹克。那短短三十秒的交流，让他们发现彼此都热爱经典摇滚乐。两个月后，正是那位同事举荐大卫去牵头一个备受瞩目的跨部门项目。" },
       { e: "At the end of the day, every great career breakthrough, every lasting friendship, and every vibrant community begins with a single, courageous \"hello.\" So the next time you step into a crowded room, don't shrink back into the shadows. Embrace the moment, initiate the conversation, lean into the unknown, and watch how one simple spark can transform your entire world!", z: "说到底，每一次重大的职业突破、每一段长久的友谊、每一个充满活力的社区，都始于那一句简单而勇敢的“你好”。所以，下次当你走进一个热闹的房间时，别再缩回角落的阴影里。拥抱当下，主动开启话题，勇敢探向未知，看看这小小的火花将如何彻底改变你的世界！" }
     ]
-  },
-  {
-    t: "第2篇·职场边界",
-    h: "第 2 篇 / 共 100 篇 | 英文总词数：378 词（含牛津5000词：50 词）",
-    c: [
-      { e: "Why do so many newcomers in American workplaces end up exhausted, overwhelmed, and resentful? Because they confuse being polite with saying \"yes\" to everything. In the US corporate culture, people don't expect you to sacrifice your personal well-being just to avoid conflict. In fact, setting explicit boundaries isn't seen as rude or selfish; it is the fundamental mark of a mature, reliable professional.", z: "为什么这么多刚进入美国职场的新人最后都变得筋疲力尽、不堪重负甚至心生怨怼？因为他们把“有礼貌”和“对所有事情说好”混为一谈了。在美国企业文化中，没人指望你为了避免冲突而牺牲个人身心健康。事实上，设定清晰的边界不会被看作粗鲁或自私；相反，这是一个成熟、靠谱的职场人的基本标志。" },
-      { e: "Think about how American teams operate. Managers delegate tasks quickly and assume you will speak up if your capacity is maxed out. If you conceal your frustration and silently absorb an excessive workload, you actually undermine the team's efficiency. When deadlines slip or quality deteriorates, nobody applauds your silent endurance. Instead, they question your judgement and competence. Open, transparent communication allows leaders to allocate resources appropriately and prevents inevitable burnout before it escalates into a crisis.", z: "想想美式团队是如何运作的。管理者分派任务的速度很快，并且默认如果你的精力已经达到上限，你会主动开口。如果你把挫败感藏在心里，默默吞下过量的工作，你实际上是在破坏团队的效率。一旦截止日期延误或者工作质量下滑，没人会为你的默默忍受鼓掌。相反，他们会质疑你的判断力和胜任力。坦诚、透明的沟通能让领导者合理分配资源，在疲惫演变成危机之前就将它防患于未然。" },
-      { e: "Consider Sarah, a talented product designer at a fast-paced startup in Austin. During her first quarter, she hesitated to decline late-night requests from her supervisor, fearing she might jeopardize her promotion. Within weeks, her creativity vanished and she started making careless errors. Realizing something had to alter, she scheduled a candid meeting. She calmly outlined her priorities, proposed a realistic timeline, and offered an alternative solution. Far from being offended, her boss praised her initiative and clarity.", z: "看看萨拉的例子，她是奥斯汀一家快节奏初创公司的才华横溢的产品设计师。入职第一个季度，她不敢拒绝主管深夜发来的需求，生怕影响自己的晋升。短短几周内，她的创造力消失殆尽，还开始犯一些粗心的错误。意识到必须做出改变后，她约了一次坦诚的谈话。她冷静地列出了自己的工作优先级，提出了切实可行的时间表，并给出了替代方案。她的老板不仅没有被冒犯，反而称赞了她的主动性和条理性。" },
-      { e: "At the end of the day, your time is your most precious asset, and how you guard it teaches others how to treat you. So stop apologizing for having limits. Articulate your needs with confidence, negotiate your workload with integrity, protect your focus, and watch your reputation soar!", z: "说到底，你的时间是你最宝贵的资产，你守护时间的方式，就是在教别人如何对待你。所以，别再为自己有底线而道歉了。自信地表达你的需求，坦荡地协商你的工作量，守护你的专注力，看着你的职场声望一路飙升吧！" }
-    ]
-  },
-  {
-    t: "第3篇·高效专注",
-    h: "第 3 篇 / 共 100 篇 | 英文总词数：374 词（含牛津5000词：50 词）",
-    c: [
-      { e: "Walk into any American coffee shop, and you will see dozens of people staring at laptops, chasing urgent deadlines, yet feeling strangely unfulfilled. We live in a culture that glorifies being busy, yet we rarely pause to evaluate whether our constant motion actually yields substantial results. Here is the truth: true productivity isn't about squeezing more tasks into your schedule; it is about ruthlessly eliminating what doesn't matter.", z: "走进美国任何一家咖啡馆，你都会看到几十个人盯着笔记本电脑，追赶着紧急的截止日期，内心却感到莫名的空虚。我们生活在一个崇尚忙碌的文化里，却很少停下来评估：这种连轴转的状态是否真的带来了实质性的成果。真相是：真正的高效不在于把更多任务塞进日程表，而在于果断剔除那些无关紧要的事情。" },
-      { e: "Think about the hidden cost of distraction. Every time you interrupt deep work to glance at a notification, your brain suffers a cognitive penalty. Studies demonstrate that it takes over twenty minutes to regain full concentration. When we scatter our energy across numerous trivial obligations, we compromise our intellectual output and accumulate chronic stress. Successful Americans cultivate a deliberate routine that safeguards their peak mental hours from external interference.", z: "想想分心带来的隐性代价。每次你打断深度工作去瞥一眼手机通知，大脑都会承受一次认知损耗。研究表明，重新找回完全的专注需要二十多分钟。当我们把精力分散在无数琐碎的杂事上时，就会拉低智力产出的质量，并积攒下长期的压力。成功的美国人会刻意培养一种规律的作息，保护自己思维最敏锐的黄金时段不受外界干扰。" },
-      { e: "Look at Marcus, a veteran architect in Chicago who used to drown in back-to-back meetings. His inbox dominated his mornings, leaving him exhausted by noon. One month, he implemented a strict rule: no meetings before eleven, and his phone stayed in silent mode inside a drawer. Initially, clients were sceptical, worried they couldn't reach him instantly. Yet within sixty days, Marcus delivered superior designs ahead of schedule, earning widespread admiration across his firm.", z: "看看马库斯的例子，他是芝加哥一位资深的建筑师，过去常常淹没在接连不断的会议中。每天早上他的时间都被收件箱支配，到了中午就已经精疲力竭。有个月，他立下一条铁律：上午十一点前不开任何会议，手机调成静音锁进抽屉。起初，客户们心存疑虑，担心无法第一时间联系上他。然而不到六十天，马库斯就提前交付了更出色的设计方案，赢得了全公司的广泛赞誉。" },
-      { e: "At the end of the day, time is the only currency you can never earn back once it is spent. So stop measuring your worth by how exhausted you feel at night. Audit your commitments, silence the noise, defend your attention, and invest your finest hours in the pursuit of excellence!", z: "说到底，时间是唯一一种一旦花掉就永远赚不回来的货币。所以，别再用晚上有多疲惫来衡量自己的价值了。审视你的承诺，屏蔽外界的噪音，捍卫你的注意力，把你最宝贵的时间投入到对卓越的追求中吧！" }
-    ]
-  },
-  {
-    t: "第4篇·面对批评",
-    h: "第 4 篇 / 共 100 篇 | 英文总词数：372 词（含牛津5000词：50 词）",
-    c: [
-      { e: "Why do so many intelligent people freeze up the moment a colleague points out a flaw in their work? In American corporate life, feedback isn't a personal attack—it is a vital gift designed to accelerate your growth. Yet when we react defensively, we erect an invisible barrier that prevents honest dialogue and stalls our career momentum.", z: "为什么这么多聪明人在同事指出工作中的瑕疵时，会瞬间大脑一片空白？在美国职场生活中，反馈绝不是人身攻击——它是旨在加速你成长的宝贵礼物。然而，一旦我们本能地采取防御姿态，就会筑起一道无形的屏障，阻碍坦诚的对话，让我们的职业上升势头停滞不前。" },
-      { e: "Consider the psychology behind criticism. Our ego instinctively perceives any correction as a threat to our status or intelligence. When someone highlights a weakness, our impulse is to justify our actions or shift the blame. However, top leaders in the United States actively seek constructive critique because they recognize their own blind spots. By separating your identity from your output, you transform awkward evaluations into practical blueprints for improvement.", z: "思考一下批评背后的心理机制。我们的自尊心会本能地把任何纠正都视为对地位或智力的威胁。当别人指出一个弱点时，我们的第一反应往往是为自己的行为辩解，或者把责任推给别人。然而，美国的顶尖领导者会主动寻求建设性的批评，因为他们清楚自己存在认知盲区。只要把“自我认同”和“工作成果”剥离开来，你就能把尴尬的评估转化为切实可行的改进蓝图。" },
-      { e: "Take Elena, a junior financial analyst in Boston. After her first quarterly presentation, a senior director remarked that her data visualizations were confusing and overly dense. Elena's initial reaction was embarrassment, and she wanted to argue that every statistic was essential. Instead, she took a deep breath, thanked him sincerely, and asked for specific suggestions. That humble response impressed the executive so much that he volunteered to mentor her personally over the next year.", z: "拿埃琳娜来说，她是波士顿的一名初级金融分析师。在她做完第一次季度汇报后，一位高级总监评价说她的数据可视化图表令人困惑、信息过于密集。埃琳娜的第一反应是难堪，很想争辩说每一个统计数字都必不可少。但她没有这么做，而是深吸一口气，真诚地向对方道谢，并请教具体的修改建议。这种谦逊的回应深深打动了那位高管，他在接下来的一年里主动提出亲自担任她的导师。" },
-      { e: "At the end of the day, growth never happens inside an echo chamber of endless praise. So the next time someone offers you a tough observation, don't flinch. Listen with curiosity, extract the lesson, refine your craft, and rise stronger than before!", z: "说到底，成长永远不会发生在充满无休止赞美的回音室里。所以，下次当有人向你提出尖锐的观察意见时，别退缩。带着好奇心去倾听，从中提炼教训，打磨你的技艺，然后以比以往更强大的姿态站起来！" }
-    ]
-  },
-  {
-    t: "第5篇·走自己的路",
-    h: "第 5 篇 / 共 100 篇 | 英文总词数：375 词（含牛津5000词：50 词）",
-    c: [
-      { e: "Have you ever wondered why Americans are so obsessed with the phrase, \"Follow your own path\"? From childhood, people in the United States are encouraged to question convention, trust their instincts, and define success on their own terms. Yet genuine independence requires far more than rebellious slogans; it demands the courage to stand alone when the crowd marches in the opposite direction.", z: "你是否曾好奇，为什么美国人如此执着于“走自己的路”这句话？从小时候起，美国人就被鼓励去质疑传统、相信直觉，并用自己的标准来定义成功。然而，真正的独立远不止喊几句叛逆的口号；它需要一种勇气——当人群朝相反方向行进时，你依然敢于独自站立。" },
-      { e: "Think about how subtle social pressure can be. Even in a society that celebrates individuality, algorithms, peers, and family expectations constantly nudge us toward predictable, safe choices. When we blindly conform to external standards, we gradually lose touch with our authentic desires. True autonomy means evaluating options critically, weighing the inevitable risks, and accepting full responsibility for the outcome—without blaming circumstances if things go wrong.", z: "想想社会压力有多么微妙。即使在一个推崇个性的社会里，算法、同龄人以及家庭期望也在不断把我们推向可预测的、安全的选择。当我们盲目顺从外界的标准时，就会逐渐与内心真实的渴望失去联系。真正的自主意味着用批判性眼光评估选项，权衡不可避免的风险，并为结果承担全部责任——哪怕事情出了差错，也不怨天尤人。" },
-      { e: "Consider Jason, who abandoned a lucrative corporate law career in Manhattan to launch a sustainable furniture workshop in Vermont. His relatives initially dismissed the move as reckless and impulsive, warning him that he was throwing away years of prestigious education. Jason listened politely, acknowledged their concerns, and proceeded anyway. Five years later, his studio employs twenty artisans and ships custom pieces nationwide, proving that calculated risks often unlock extraordinary fulfilment.", z: "看看杰森的例子，他放弃了曼哈顿一份高薪的公司法律师工作，跑到佛蒙特州创办了一家可持续家具工坊。起初，亲戚们认为他的举动鲁莽又冲动，警告他这是在白白浪费多年的名校教育。杰森礼貌地倾听，理解他们的担忧，然后依然坚定地迈出了步伐。五年后，他的工作室雇用了二十名工匠，定制家具销往全美，证明了深思熟虑后的冒险往往能开启非凡的人生满足感。" },
-      { e: "At the end of the day, nobody else has to live inside your skin or carry your regrets. So stop waiting for universal approval before you act. Trust your compass, own your decisions, embrace the uncertainty, and author a story that is unmistakably yours!", z: "说到底，没有人能替你活在你的皮囊里，也没有人能替你背负遗憾。所以，别再等到所有人都点头赞同才肯行动。相信你内心的指南针，对自己的决定负责，拥抱不确定性，书写一个毫无疑问属于你自己的故事！" }
-    ]
-  },
-  {
-    t: "第6篇·克服拖延",
-    h: "第 6 篇 / 共 100 篇 | 英文总词数：376 词（含牛津5000词：50 词）",
-    c: [
-      { e: "How many times have you stared at a massive to-do list, felt a wave of dread, and suddenly decided to clean your desk or scroll social media instead? We often label procrastination as simple laziness, yet psychologists reveal a completely different story. In reality, delaying important tasks isn't a time management failure; it is an emotional regulation trap. We avoid challenging projects not because we are incapable, but because we want to escape temporary feelings of boredom, confusion, or self-doubt.", z: "你有多少次盯着长长的待办事项清单，感到一阵莫名的畏惧，然后突然决定去收拾桌子或者刷社交媒体？我们常常把拖延贴上“纯粹懒惰”的标签，然而心理学家揭示了一个截然不同的真相。事实上，推迟重要任务并不是时间管理的失败，而是一个情绪调节的陷阱。我们逃避具有挑战性的项目，不是因为我们没有能力，而是因为我们想逃离暂时的无聊、困惑或自我怀疑。" },
-      { e: "Think about the hidden cost of putting things off. Every time you postpone a priority, you trade short-term comfort for long-term panic. The task lingers in the back of your mind, draining your mental energy and ruining your leisure time. Successful professionals in the United States break this cycle by shrinking the starting line. Instead of demanding perfection from minute one, they commit to just ten minutes of imperfect action. Once you overcome that initial friction, momentum takes over and focus naturally follows.", z: "想想拖延背后的隐性代价。每一次你推迟优先事项，都是在用短期的舒适换取长期的恐慌。那项任务会一直盘桓在你的脑海深处，耗尽你的精神能量，毁掉你的休闲时光。美国职场的成功人士打破这一恶性循环的秘诀，就是“缩小起跑线”。他们不要求自己从第一分钟起就做到完美，而是只要求自己投入十分钟“不完美的行动”。一旦你克服了最初的阻力，惯性就会接管一切，专注力也会自然而然地跟上。" },
-      { e: "Consider Rachel, a graduate student in Boston struggling to draft her master's thesis. For weeks, the blank screen paralyzed her, and guilt kept her awake at night. Everything shifted when her advisor suggested a radical rule: write terrible sentences for fifteen minutes every morning before checking email. By lowering the stakes, Rachel silenced her inner critic. Within two months, those rough paragraphs evolved into a polished, persuasive manuscript that earned top honors.", z: "看看雷切尔的例子，她是波士顿的一名研究生，曾苦苦挣扎于硕士论文的起草。好几周以来，空白的电脑屏幕让她僵在原地，内疚感让她夜不能寐。直到她的导师提出了一个大胆的规则，一切才发生转机：每天早上查收邮件前，先写十五分钟“糟糕的句子”。通过降低心理门槛，雷切尔平息了内心的自我批判。短短两个月内，那些粗糙的段落就演变成了一篇打磨精致、极具说服力的论文，并赢得了最高荣誉。" },
-      { e: "At the end of the day, clarity never precedes action; clarity is born from action. So stop waiting for the mythical burst of inspiration. Pick your toughest task, set a tiny timer, embrace messy progress, and watch your productivity transform!", z: "说到底，清晰从来不会出现在行动之前，清晰恰恰诞生于行动之中。所以，别再苦等那虚无缥缈的灵感爆发了。挑出你最棘手的任务，设一个小小的计时器，拥抱不完美的推进，看着你的效率彻底蜕变吧！" }
-    ]
-  },
-  {
-    t: "第7篇·听懂反馈",
-    h: "第 7 篇 / 共 100 篇 | 英文总词数：374 词（含牛津5000词：50 词）",
-    c: [
-      { e: "If an American manager says, \"Your presentation had some really strong visuals, and I think tightening the closing section could make it even more impactful,\" do not miss the message! Many international professionals hear the compliment and walk away thinking everything is flawless. Here is a vital cultural secret: in the United States, feedback is often wrapped in encouragement, yet the suggestion for improvement is actually the main point.", z: "如果一位美国经理对你说：“你的演示文稿视觉效果非常棒，我觉得如果把结尾部分再精简紧凑一些，影响力会更大。”千万别漏掉这背后的核心信息！许多国际职场人只听到了前面的夸奖，转身离开时还以为一切完美无缺。这里有一个至关重要的文化秘诀：在美国，反馈常常包裹在鼓励之中，但后面那句改进建议才是真正的重点。" },
-      { e: "Think about why American workplace culture blends warmth with candor. Leaders strive to motivate teams without crushing morale, so they highlight strengths before addressing weaknesses. At the same time, high-performing organizations treat constructive criticism as a gift, not a verdict on your worth. When you react defensively or make excuses, you signal insecurity and halt your growth. Conversely, when you welcome critique with curiosity, ask clarifying questions, and implement changes swiftly, you demonstrate exceptional maturity and leadership potential.", z: "想想为什么美国职场文化会把温暖与坦诚融合在一起。领导者力求在不打击士气的前提下激励团队，所以他们在指出不足之前，总会先肯定优势。与此同时，高绩效组织把建设性批评视为一份礼物，而不是对你个人价值的判决。如果你反应过度、急于辩解，你传递出的就是不安全感，这会阻碍你的成长。相反，当你怀着好奇心欢迎批评、提出澄清性问题并迅速落实改进时，你展现出的则是卓越的成熟度与领导力潜质。" },
-      { e: "Take Daniel, a talented marketing specialist who joined a consumer brand in Los Angeles. After his first campaign pitch, his director praised his creative concept while gently noting that his budget estimates lacked precision. Instead of feeling discouraged, Daniel thanked her sincerely, requested a brief follow-up chat to review past benchmarks, and delivered a revised proposal the very next morning. That proactive response earned him immediate trust and expanded responsibilities.", z: "拿丹尼尔来说，他是一位才华横溢的营销专员，刚加入洛杉矶的一家消费品牌。在他第一次做营销方案提案后，总监赞扬了他的创意构思，同时委婉地指出他的预算估算缺乏精确度。丹尼尔没有感到气馁，而是真诚地向她道谢，并请求进行一次简短的后续沟通以复盘过往基准数据，第二天一早就交出了一份修订后的方案。这种积极主动的回应为他赢得了立竿见影的信任和更重大的职责。" },
-      { e: "At the end of the day, your blind spots are invisible to you, which makes honest feedback your fastest elevator to mastery. So drop your armor, listen beyond the praise, embrace every insight, and turn constructive critique into your unfair advantage!", z: "说到底，你自己的盲区你自己往往看不见，这也正是坦诚反馈能成为你通往精通之路最快电梯的原因。所以，卸下你的防备，听懂赞美背后的深意，拥抱每一条真知灼见，把建设性批评转化为你的独门优势吧！" }
-    ]
-  },
-  {
-    t: "第8篇·定义成功",
-    h: "第 8 篇 / 共 100 篇 | 英文总词数：377 词（含牛津5000词：50 词）",
-    c: [
-      { e: "Why do so many accomplished adults wake up at forty feeling strangely empty, even though they checked every box society handed them? Because living by someone else's script is the quietest form of self-betrayal. In American culture, individualism isn't about ignoring others; it is about possessing the courage to define success on your own terms rather than chasing external approval.", z: "为什么这么多事业有成的成年人在四十岁醒来时，尽管已经完成了社会交给他们的每一项指标，却依然感到莫名的空虚？因为照着别人的剧本生活，是最悄无声息的自我背叛。在美国文化中，个人主义并不是无视他人，而是拥有按照自己的标准定义成功的勇气，而不是一味追逐外界的认可。" },
-      { e: "Think about how subtly social pressure shapes our decisions. From childhood, family expectations, peer comparison, and cultural norms whisper what prestigious major to choose, which lucrative industry to enter, and when to hit traditional milestones. When you surrender your autonomy to please the crowd, you end up climbing a ladder leaning against the wrong wall. True fulfillment requires pausing the noise, examining your core values, and making deliberate choices that align with your authentic passions, even when they puzzle conventional thinkers.", z: "想想社会压力是如何潜移默化地塑造我们的决定的。从小时候起，家庭的期望、同龄人的攀比以及文化规范就在耳边低语：该选什么体面的专业、该进哪个高薪的行业、什么时候该达成传统的人生里程碑。当你为了迎合大众而交出自己的自主权时，你最终只会爬上一架靠在错误墙壁上的梯子。真正的成就感需要你按下外界噪音的暂停键，审视自己的核心价值观，并做出与你内心真正热爱相契合的审慎选择——哪怕这些选择会让墨守成规的人感到费解。" },
-      { e: "Consider Elena, a former corporate attorney in New York who spent eight years working seventy-hour weeks. On paper, she had achieved enviable prestige and wealth, yet chronic stress stole her joy. After months of deep reflection, she made a bold transition: she left her firm, relocated to Colorado, and launched a small boutique consultancy serving environmental nonprofits. Her income dipped initially, but her vitality, creativity, and sense of meaning skyrocketed.", z: "看看埃琳娜的例子，她曾是纽约的一名公司律师，连续八年每周工作七十个小时。从履历上看，她已经赢得了令人羡慕的声望和财富，但长期的压力却偷走了她的快乐。经过几个月的深度反思，她做出了一个大胆的转型：离开律所，搬到科罗拉多州，创办了一家专门服务于环保非营利组织的小型精品咨询公司。起初她的收入有所下降，但她的生命力、创造力和人生意义感却一飞冲天。" },
-      { e: "At the end of the day, nobody else has to live inside your skin or carry your regrets. So question inherited rules, honor your inner compass, claim ownership of your story, and design a life that feels as good on the inside as it looks on the outside!", z: "说到底，没有任何人需要替你过这一生，也没有人会替你背负遗憾。所以，去质疑那些固有的成规，倾听你内心的指南针，拿回你人生故事的主导权，去设计一种内外兼修、表里如一的美好生活吧！" }
-    ]
-  },
-  {
-    t: "第9篇·运动哲学",
-    h: "第 9 篇 / 共 100 篇 | 英文总词数：373 词（含牛津5000词：50 词）",
-    c: [
-      { e: "Walk through Central Park at dawn or pass a neighborhood gym in Seattle at midnight, and you will see people of every age sweating, stretching, and pushing their limits. To outsiders, American fitness culture can sometimes look almost obsessive. Yet behind all those running clubs and yoga studios lies a practical philosophy: physical vitality isn't mere vanity; it is preventive medicine and mental armor for a demanding world.", z: "黎明时分穿过纽约中央公园，或者午夜路过西雅图社区的一家健身房，你都会看到各个年龄段的人在挥汗如雨、拉伸身体、挑战极限。在局外人看来，美国的健身文化有时甚至显得有些痴迷。然而，在所有这些跑步俱乐部和瑜伽馆的背后，蕴藏着一种务实的哲学：强健的体魄绝不是肤浅的虚荣，而是应对高强度现代社会的预防良药与精神铠甲。" },
-      { e: "Think about the direct link between movement and mental clarity. Modern desk jobs trap us in sedentary routines that trigger chronic fatigue, anxiety, and brain fog. When you engage in regular exercise, your body releases natural chemicals that elevate your mood, sharpen your concentration, and build resilience against daily stressors. More importantly, sticking to a workout schedule trains self-discipline. Showing up on rainy mornings when you feel sluggish proves to your brain that you keep promises to yourself.", z: "想想运动与头脑清醒之间的直接联系。现代办公室工作把我们困在久坐不动的日常里，引发慢性疲劳、焦虑和大脑迷雾。当你坚持规律运动时，身体会释放天然的化学物质，提升你的情绪、敏锐你的专注力，并建立起抵御日常压力的韧性。更重要的是，坚持锻炼计划能够训练自律。在感到慵懒的雨天清晨依然准时出现，这本身就在向大脑证明：你是一个对自己言出必行的人。" },
-      { e: "Consider Marcus, a busy software architect in Denver who used to rely on four cups of coffee just to survive afternoon meetings. After a routine checkup revealed elevated blood pressure, he decided to overhaul his habits. He started modestly—brisk thirty-minute walks during lunch and weekend cycling trails. Within six months, he shed twenty pounds, slept deeply without medication, and noticed a dramatic surge in his stamina and patience at work.", z: "看看马库斯的例子，他是丹佛的一名忙碌的软件架构师，过去每天得靠四杯咖啡才能熬过下午的会议。在一次常规体检显示血压偏高后，他决定彻底改变自己的生活习惯。他从适度的运动开始——午休时快走三十分钟，周末去骑行步道。短短六个月内，他减掉了二十磅体重，不用吃药就能睡得很沉，并且发现自己在工作中的耐力和耐心都有了惊人的提升。" },
-      { e: "At the end of the day, your body is the only permanent home you will ever occupy, and neglecting it carries a steep price. So step away from your screen, lace up your sneakers, embrace the sweat, and invest in the energy that powers everything else in your life!", z: "说到底，你的身体是你这辈子唯一永久居住的房子，忽视它将会付出高昂的代价。所以，离开你的屏幕，系紧运动鞋带，拥抱汗水，去投资那份能驱动你生命中其他一切事物的蓬勃能量吧！" }
-    ]
-  },
-  {
-    t: "第10篇·数字极简",
-    h: "第 10 篇 / 共 100 篇 | 英文总词数：375 词（含牛津5000词：50 词）",
-    c: [
-      { e: "Pull out your smartphone right now and check your daily screen time. Chances are, the number will shock you. We live in an attention economy where brilliant engineers design endless feeds and urgent notifications to hijack our focus. Consequently, many professionals spend hours reacting to trivial alerts while neglecting the deep, creative work that actually drives meaningful success.", z: "现在就掏出你的智能手机，看看你每天的屏幕使用时间。那个数字很可能会让你大吃一惊。我们生活在一个注意力经济时代，顶尖的工程师们设计出刷不完的信息流和紧急通知来劫持我们的注意力。结果，许多职场人每天花好几个小时去回应微不足道的弹窗提醒，却忽视了那些真正能带来有意义成功的深度创造性工作。" },
-      { e: "Think about what constant digital fragmentation does to the human brain. Every time you interrupt a complex task to glance at a message, it takes nearly twenty minutes to regain full cognitive momentum. Over time, shallow multitasking erodes our patience, weakens our memory, and leaves us mentally exhausted without producing tangible results. Forward-thinking leaders in Silicon Valley are combating this epidemic through intentional digital minimalism—turning off non-essential alerts, batching emails, and carving out sacred, distraction-free blocks for high-leverage thinking.", z: "想想持续的碎片化信息会对人类大脑造成什么影响。每一次你打断一项复杂任务去瞥一眼消息，都需要将近二十分钟才能重新找回完整的认知心流。久而久之，浅层的多任务处理会侵蚀我们的耐心，削弱我们的记忆力，让我们在没有产出任何实质性成果的情况下精疲力竭。硅谷极具前瞻性的领导者们正通过有意识的“数字极简主义”来对抗这种流行病——关闭非必要通知，集中批量处理邮件，并为高杠杆的深度思考划出神圣、不受干扰的时间块。" },
-      { e: "Take Hannah, an editorial director at a digital media company in New York. Drowning in constant chat messages, she realized she hadn't written a single original article in months. She instituted a simple boundary: no phones in the bedroom, and two hours of airplane mode every morning. Within weeks, her anxiety plummeted, her writing flowed effortlessly, and she launched an award-winning podcast series that doubled her company's audience.", z: "拿汉娜来说，她是纽约一家数字媒体公司的编辑总监。每天淹没在没完没了的聊天消息中，她意识到自己已经好几个月没有写出一篇原创文章了。于是她定下了一条简单的规矩：手机绝不进卧室，每天早上开启两小时飞行模式。短短几周内，她的焦虑感直线下降，写作文思泉涌，还推出了一档屡获殊荣的播客系列节目，让公司的受众规模翻了一倍。" },
-      { e: "At the end of the day, technology should serve as a powerful tool, never as a silent master. So silence the digital noise, reclaim your sovereignty over your attention, protect your quiet hours, and watch what extraordinary things you can create when you are truly present!", z: "说到底，科技应该作为一件强大的工具为我们服务，而绝不应成为掌控我们的无形主人。所以，按下数字噪音的静音键，夺回你对注意力的主权，守护你宁静的时光，看看当你真正全身心投入当下时，你能创造出多么非凡的奇迹！" }
-    ]
   }
 ];
-const nav = document.getElementById('nav'), box = document.getElementById('box');
+
+let A = [];
 let currentIdx = 0;
 
+// 主题初始化与切换
+function initTheme() {
+  const savedTheme = localStorage.getItem('reader_theme') || 'light';
+  if (savedTheme === 'dark') {
+    document.body.classList.add('dark');
+    document.getElementById('themeBtn').innerText = '☀️';
+  } else {
+    document.body.classList.remove('dark');
+    document.getElementById('themeBtn').innerText = '🌙';
+  }
+}
+
+function toggleTheme() {
+  const isDark = document.body.classList.toggle('dark');
+  localStorage.setItem('reader_theme', isDark ? 'dark' : 'light');
+  document.getElementById('themeBtn').innerText = isDark ? '☀️' : '🌙';
+}
+
+// 加载本地文章数据
+function loadArticles() {
+  try {
+    const saved = localStorage.getItem('saved_articles_100');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        A = parsed;
+        return;
+      }
+    }
+  } catch (e) {}
+  A = DEFAULT_ARTICLES;
+}
+
+// 解析导入的 TXT 文本
+function parseTxtContent(text) {
+  const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+  const result = [];
+  let currentArt = null;
+  let pendingEn = null;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (/^第\s*\d+\s*篇/.test(line)) {
+      if (currentArt && currentArt.c.length > 0) {
+        result.push(currentArt);
+      }
+      currentArt = { h: line, c: [] };
+      pendingEn = null;
+    } else if (currentArt) {
+      // 判断是否为英文段落（以英文字母或引号开头且包含较多拉丁字符）
+      const enChars = (line.match(/[a-zA-Z]/g) || []).length;
+      if (enChars > line.length * 0.4) {
+        if (pendingEn) {
+          currentArt.c.push({ e: pendingEn, z: "" });
+        }
+        pendingEn = line.replace(/\*\*/g, '');
+      } else {
+        if (pendingEn) {
+          currentArt.c.push({ e: pendingEn, z: line });
+          pendingEn = null;
+        } else {
+          currentArt.c.push({ e: "", z: line });
+        }
+      }
+    }
+  }
+  if (currentArt) {
+    if (pendingEn) currentArt.c.push({ e: pendingEn, z: "" });
+    if (currentArt.c.length > 0) result.push(currentArt);
+  }
+  return result;
+}
+
+function handleFile(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const articles = parseTxtContent(e.target.result);
+    if (articles.length > 0) {
+      A = articles;
+      localStorage.setItem('saved_articles_100', JSON.stringify(A));
+      localStorage.setItem('last_article_idx', '0');
+      buildSelect();
+      show(0, false);
+      alert('成功导入 ' + articles.length + ' 篇文章！已永久保存在本地。');
+    } else {
+      alert('未能识别到文章格式，请确认 TXT 内容包含“第 1 篇”等标题。');
+    }
+  };
+  reader.readAsText(file, 'UTF-8');
+}
+
+function buildSelect() {
+  const sel = document.getElementById('artSelect');
+  sel.innerHTML = '';
+  A.forEach((art, idx) => {
+    const opt = document.createElement('option');
+    opt.value = idx;
+    const shortTitle = art.h.split('|')[0].trim();
+    opt.innerText = shortTitle || ('第 ' + (idx + 1) + ' 篇');
+    sel.appendChild(opt);
+  });
+}
+
+function changeArt(delta) {
+  const next = currentIdx + delta;
+  if (next >= 0 && next < A.length) {
+    show(next, false);
+  }
+}
+
 function show(i, restoreScroll = false) {
+  if (!A[i]) i = 0;
   currentIdx = i;
-  localStorage.setItem('last_article_idx', i); // 记录当前正在看第几篇
-  
-  document.querySelectorAll('.btn').forEach((b, k) => b.classList.toggle('active', k === i));
-  box.innerHTML = `<div class="title">${A[i].h}</div>` + A[i].c.map(p => `<div class="p"><div class="en">${p.e}</div><div class="zh">${p.z}</div></div>`).join('');
-  
+  localStorage.setItem('last_article_idx', i);
+
+  const sel = document.getElementById('artSelect');
+  sel.value = i;
+  document.getElementById('prevBtn').disabled = (i === 0);
+  document.getElementById('nextBtn').disabled = (i === A.length - 1);
+
+  const box = document.getElementById('box');
+  let html = `<div class="title">${A[i].h}</div>`;
+  A[i].c.forEach(p => {
+    html += `<div class="p"><div class="en">${p.e}</div><div class="zh">${p.z}</div></div>`;
+  });
+  if (A.length === 1) {
+    html += `<div class="empty-tip">当前为示例第 1 篇。<br/>请点击右上角绿色 <b>「导入TXT」</b> 按钮，选择你的 100 篇文档即可永久保存全部篇目。</div>`;
+  }
+  box.innerHTML = html;
+
   if (restoreScroll) {
-    // 恢复该篇文章上次的滚动位置
     const savedY = localStorage.getItem('scroll_pos_' + i);
     setTimeout(() => {
       window.scrollTo(0, savedY ? parseInt(savedY, 10) : 0);
@@ -144,7 +256,6 @@ function show(i, restoreScroll = false) {
   }
 }
 
-// 实时监听页面滚动，防抖保存当前文章的滚动高度
 let scrollTimer = null;
 window.addEventListener('scroll', () => {
   clearTimeout(scrollTimer);
@@ -153,18 +264,11 @@ window.addEventListener('scroll', () => {
   }, 200);
 });
 
-A.forEach((a, i) => {
-  const b = document.createElement('button');
-  b.className = 'btn';
-  b.innerText = a.t;
-  b.onclick = () => show(i, false); // 手动切换文章时从顶部开始看
-  nav.appendChild(b);
-});
-
-// 每次打开 App 时，自动读取上次的文章编号并恢复滚动位置
+initTheme();
+loadArticles();
+buildSelect();
 const lastIdx = parseInt(localStorage.getItem('last_article_idx') || '0', 10);
 show(A[lastIdx] ? lastIdx : 0, true);
 </script>
 </body>
 </html>
-
