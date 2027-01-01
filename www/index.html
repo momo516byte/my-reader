@@ -19,7 +19,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;b
 .title{font-size:19px;font-weight:bold;margin-bottom:16px;color:var(--title);line-height:1.4}
 .p{background:var(--card);padding:14px 16px;border-radius:10px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 
-/* 逐句对照卡片样式 */
+/* 逐句对照卡片样式：每一句英文紧跟一句中文 */
 .sent-pair{padding:8px 10px;margin-bottom:8px;border-radius:8px;border-left:3px solid transparent;transition:background .25s,border-color .25s}
 .sent-pair:last-child{margin-bottom:0}
 .sent-pair.active-sent{background:var(--hl);border-left-color:var(--hl-border)}
@@ -980,25 +980,21 @@ At the end of the day, this hundredth speech is not your finish line—it is you
 <script>
 // 注意：请将你原文件中第 1 篇到第 100 篇的完整文章文本放入上方 <script id="raw-data"> 标签内！
 
-// 1. 智能切分英文句子与中文句子（实现“一句英文 + 一句中文”逐句对照）
+// 1. 智能切分英文句子与中文句子（实现“一句英文 + 一句中文”逐句紧邻对照）
 function splitEnSentences(text) {
-  // 保护常见缩写词不被误切
-  let safe = text.replace(/(Mr|Mrs|Ms|Dr|Prof|St|vs|etc|e\.g|i\.e)\./gi, '$1__DOT__');
-  // 按英文句末标点(. ! ?)及后随引号切分
+  let safe = text.replace(/\b(Mr|Mrs|Ms|Dr|Prof|St|vs|etc|e\.g|i\.e)\./gi, '$1__DOT__');
   let parts = safe.match(/[^.!?]+[.!?]+["”'’]?|[^.!?]+$/g) || [safe];
   return parts.map(s => s.replace(/__DOT__/g, '.').trim()).filter(s => s.length > 0);
 }
 
 function splitZhSentences(text) {
   if (!text) return [];
-  // 按中文句末标点(。！？)及后随引号切分
   let parts = text.match(/[^。！？]+[。！？]+[”’]?|[^。！？]+$/g) || [text];
   return parts.map(s => s.trim()).filter(s => s.length > 0);
 }
 
 function parseArticles(raw) {
-  const lines = raw.split(/?
-/).map(l => l.trim()).filter(l => l.length > 0);
+  const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
   const list = [];
   let cur = null;
   for (let i = 0; i < lines.length; i++) {
@@ -1036,7 +1032,6 @@ const langBtn = document.getElementById('langBtn');
 let currentIdx = 0;
 
 // --- 功能 4：中英 / 纯英 / 纯中 切换 ---
-// langMode: 0=中英文, 1=纯英文, 2=纯中文
 let langMode = parseInt(localStorage.getItem('tts_lang_mode') || '0', 10);
 
 function applyLangMode() {
@@ -1060,7 +1055,6 @@ function cycleLangMode() {
 
 // --- 功能 1：定时关闭（关闭/30分钟/60分钟） ---
 const timerBtn = document.getElementById('timerBtn');
-// timerMode: 0=关闭, 30=30分钟, 60=60分钟
 const timerOptions = [0, 30, 60];
 let timerOptionIdx = 0;
 let sleepEndTime = 0;
@@ -1087,14 +1081,12 @@ function updateTimerDisplay() {
   if (!sleepEndTime) return;
   const leftMs = sleepEndTime - Date.now();
   if (leftMs <= 0) {
-    // 倒计时结束：暂停朗读并尝试关闭 App
     clearInterval(sleepInterval);
     sleepEndTime = 0;
     timerOptionIdx = 0;
     timerBtn.innerText = '定时:关';
     timerBtn.classList.remove('ctrl-active');
     audio.pause();
-    // 兼容 Capacitor / Cordova 原生退出 App
     if (navigator.app && navigator.app.exitApp) {
       navigator.app.exitApp();
     } else if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
@@ -1124,13 +1116,11 @@ const speeds = [0.75, 0.85, 1.0, 1.15, 1.25, 1.5];
 let speedIdx = parseInt(localStorage.getItem('tts_speed_idx') || '2', 10);
 let loopMode = parseInt(localStorage.getItem('tts_loop_mode') || '0', 10);
 
-// 句子的字符权重累计数组（用于按进度条估算当前朗读到哪一句并自动滚动）
 let sentTimings = [];
 let lastActiveSentIdx = -1;
 let userTouchScrolling = false;
 let userScrollPauseTimer = null;
 
-// 如果用户手动滑动屏幕，暂停自动滚动 3 秒，防止抢屏幕
 window.addEventListener('touchstart', () => {
   userTouchScrolling = true;
   clearTimeout(userScrollPauseTimer);
@@ -1254,7 +1244,7 @@ audio.addEventListener('ended', () => {
   }
 });
 
-// --- 主题与文章渲染（支持逐句对照） ---
+// --- 主题与文章渲染（每一句英文下面紧跟一句中文） ---
 function applyTheme(dark) {
   document.body.classList.toggle('dark', dark);
   themeBtn.innerText = dark ? '☀️' : '🌙';
@@ -1290,7 +1280,6 @@ function show(i, restoreScroll = false, autoPlay = false) {
     audio.play().catch(() => {});
   }
 
-  // 功能 2：将每段拆分为“单句英文 + 单句中文”紧挨排列，并记录每句字符长度权重
   let globalSentCounter = 0;
   const allSentWeights = [];
 
@@ -1304,7 +1293,6 @@ function show(i, restoreScroll = false, autoPlay = false) {
       const eText = enSents[k] || '';
       const zText = zhSents[k] || '';
       const sid = globalSentCounter++;
-      // 以英文字符数（加上标点停顿权重）估算朗读时间占比
       const weight = Math.max(eText.length, 10) + (eText.match(/[,;—]/g)?.length || 0) * 6 + 10;
       allSentWeights.push(weight);
 
@@ -1316,7 +1304,6 @@ function show(i, restoreScroll = false, autoPlay = false) {
     return `<div class="p">${pairsHtml}</div>`;
   }).join('');
 
-  // 计算每句话在整篇文章音频中的起始与结束比例
   const totalWeight = allSentWeights.reduce((acc, w) => acc + w, 0) || 1;
   let accWeight = 0;
   sentTimings = allSentWeights.map(w => {
