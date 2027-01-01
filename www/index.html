@@ -1,140 +1,108 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>双语阅读器</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background-color: #f7f8fa; color: #2c3e50;
-      padding-top: 60px; padding-bottom: 120px;
-    }
-    .navbar {
-      position: fixed; top: 0; left: 0; right: 0; height: 54px;
-      background: #ffffff; border-bottom: 1px solid #e5e7eb;
-      display: flex; align-items: center; overflow-x: auto;
-      padding: 0 12px; gap: 10px; z-index: 100;
-    }
-    .tab-btn {
-      padding: 6px 14px; border-radius: 16px; border: none;
-      background: #f0f2f5; color: #555; font-size: 14px; white-space: nowrap;
-    }
-    .tab-btn.active { background: #2563eb; color: #fff; font-weight: bold; }
-    .container { max-width: 680px; margin: 0 auto; padding: 16px; }
-    .article-title { font-size: 22px; font-weight: bold; margin-bottom: 16px; color: #111; }
-    .paragraph {
-      background: #fff; padding: 14px; border-radius: 10px;
-      margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-    }
-    .en {
-      font-size: 17px; line-height: 1.65; color: #1f2937;
-      margin-bottom: 8px; user-select: text; -webkit-user-select: text;
-    }
-    .zh { font-size: 14px; line-height: 1.5; color: #6b7280; }
-    .dict-popup {
-      position: fixed; bottom: 0; left: 0; right: 0;
-      background: #1e293b; color: #fff; padding: 18px 20px;
-      border-top-left-radius: 16px; border-top-right-radius: 16px;
-      box-shadow: 0 -4px 12px rgba(0,0,0,0.15);
-      transform: translateY(100%); transition: transform 0.25s ease; z-index: 200;
-    }
-    .dict-popup.show { transform: translateY(0); }
-    .dict-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-    .dict-word { font-size: 20px; font-weight: bold; color: #38bdf8; }
-    .dict-close { background: none; border: none; color: #94a3b8; font-size: 22px; padding: 0 6px; }
-    .dict-meaning { font-size: 16px; line-height: 1.5; color: #f1f5f9; }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<title>牛津5000词阅读器</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:sans-serif;background:#f7f8fa;color:#2c3e50;padding:60px 0 120px}
+.nav{position:fixed;top:0;left:0;right:0;height:54px;background:#fff;border-bottom:1px solid #e5e7eb;display:flex;align-items:center;overflow-x:auto;padding:0 12px;gap:8px;z-index:100}
+.btn{padding:6px 14px;border-radius:16px;border:none;background:#f0f2f5;color:#555;font-size:14px;white-space:nowrap}
+.btn.active{background:#2563eb;color:#fff;font-weight:bold}
+.box{max-width:680px;margin:0 auto;padding:16px}
+.title{font-size:20px;font-weight:bold;margin-bottom:16px;color:#111}
+.p{background:#fff;padding:16px;border-radius:10px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.en{font-size:17px;line-height:1.7;color:#1f2937;margin-bottom:10px;user-select:text;-webkit-user-select:text}
+.en b{color:#1d4ed8}
+.zh{font-size:14px;line-height:1.6;color:#6b7280}
+.pop{position:fixed;bottom:0;left:0;right:0;background:#1e293b;color:#fff;padding:18px 20px;border-radius:16px 16px 0 0;transform:translateY(100%);transition:.25s;z-index:200}
+.pop.show{transform:translateY(0)}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.word{font-size:20px;font-weight:bold;color:#38bdf8}
+.close{background:none;border:none;color:#94a3b8;font-size:22px}
+</style>
 </head>
 <body>
-
-  <div class="navbar" id="navbar"></div>
-  <div class="container" id="article-container"></div>
-
-  <div class="dict-popup" id="dict-popup">
-    <div class="dict-header">
-      <span class="dict-word" id="dict-word">Word</span>
-      <button class="dict-close" onclick="closePopup()">×</button>
-    </div>
-    <div class="dict-meaning" id="dict-meaning">正在查询释义...</div>
-  </div>
-
-  <script>
-    // ================= 1. 你的文章数据 =================
-    const ARTICLES = [
-      {
-        title: "第一篇",
-        paragraphs: [
-          {
-            en: "holle ssssssssssssssssss",
-            zh: "你好"
-          }
-        ]
-      }
-    ];
-
-    // ================= 2. 渲染文章 =================
-    const navbar = document.getElementById('navbar');
-    const container = document.getElementById('article-container');
-
-    function renderArticle(index) {
-      document.querySelectorAll('.tab-btn').forEach((btn, i) => {
-        btn.classList.toggle('active', i === index);
-      });
-      const article = ARTICLES[index];
-      let html = `<div class="article-title">${article.title}</div>`;
-      article.paragraphs.forEach(p => {
-        html += `<div class="paragraph"><div class="en">${p.en}</div><div class="zh">${p.zh}</div></div>`;
-      });
-      container.innerHTML = html;
-      window.scrollTo(0, 0);
-    }
-
-    ARTICLES.forEach((art, idx) => {
-      const btn = document.createElement('button');
-      btn.className = 'tab-btn';
-      btn.innerText = art.title;
-      btn.onclick = () => renderArticle(idx);
-      navbar.appendChild(btn);
-    });
-    renderArticle(0);
-
-    // ================= 3. 长按查词逻辑 =================
-    const popup = document.getElementById('dict-popup');
-    const wordEl = document.getElementById('dict-word');
-    const meaningEl = document.getElementById('dict-meaning');
-    let selectionTimer = null;
-
-    function closePopup() { popup.classList.remove('show'); }
-
-    document.addEventListener('selectionchange', () => {
-      clearTimeout(selectionTimer);
-      selectionTimer = setTimeout(() => {
-        const text = window.getSelection().toString().trim();
-        if (/^[a-zA-Z-]{2,30}$/.test(text)) {
-          lookupWord(text);
-        }
-      }, 450);
-    });
-
-    async function lookupWord(word) {
-      wordEl.innerText = word;
-      meaningEl.innerText = '正在查询中文释义...';
-      popup.classList.add('show');
-
-      try {
-        const res = await fetch(`https://translated.net{encodeURIComponent(word)}&langpair=en|zh-CN`);
-        const data = await res.json();
-        if (data && data.responseData && data.responseData.translatedText) {
-          meaningEl.innerText = data.responseData.translatedText;
-        } else {
-          meaningEl.innerText = '未找到该单词的释义';
-        }
-      } catch (err) {
-        meaningEl.innerText = '查询失败，请检查网络连接';
-      }
-    }
-  </script>
-</body>
-</html>
+<div class="nav" id="nav"></div>
+<div class="box" id="box"></div>
+<div class="pop" id="pop">
+  <div class="top"><span class="word" id="w"></span><button class="close" onclick="pop.classList.remove('show')">×</button></div>
+  <div id="m">查询中...</div>
+</div>
+<script>
+const A = [
+  {
+    t: "第1篇·破冰",
+    h: "第1篇：美式社交中的 Small Talk",
+    c: [
+      ["Have you ever walked into a networking event in New York, smiled brightly, and then frozen the second someone asked, \"So, what do you do?\" Let's be honest. Most of us treat small talk like an **awkward** chore we just have to **endure**. We **hesitate**, offer a **vague** answer, and immediately **retreat** to the snack table. Here is the reality: in American culture, small talk isn't a **trivial** waste of time. It is the **ultimate** social bridge that turns total strangers into lifelong allies.", "你是否曾走进纽约的一场社交派对，脸上挂着灿烂的微笑，却在别人问出“嘿，你是做什么的”那一秒瞬间僵住？说实话，我们大多数人都把闲聊当成一件不得不硬着头皮忍受的尴尬差事。我们支支吾吾，给出一个含糊不清的回答，然后立刻撤退到零食桌旁。但现实是：在美国文化里，闲聊绝不是微不足道的时间浪费。它是终极的社交桥梁，能把彻头彻尾的陌生人变成一辈子的盟友。"],
+      ["Think about why so many people **struggle** with casual conversations. We often **assume** we need to **impress** others with **profound** wisdom or **extraordinary** achievements right out of the gate. That **mindset** creates massive **anxiety** and kills our **curiosity**. When you **obsess** over sounding **brilliant**, you stop listening. In the United States, people **value** **authentic** connection far more than a **polished** resume. They want to **sense** your warmth, your **enthusiasm**, and your **genuine** interest in their world. A **brief** chat about a **local** coffee shop or a **recent** weekend **hike** can **spark** **mutual** trust and **gradually** **evolve** into a **meaningful** partnership.", "想想为什么这么多人不擅长轻松的日常交谈。我们常常以为，一开场就必须用深奥的智慧或非凡的成就来打动别人。这种心态会制造巨大的焦虑，扼杀我们的好奇心。当你执着于让自己听起来很聪明时，你就停止了倾听。在美国，人们看重真诚的情感连接，远胜过一份完美无瑕的简历。他们想感受到你的温暖、你的热情，以及你对他们生活的真正兴趣。一场关于当地咖啡馆或最近周末徒步的简短闲聊，就能擦出彼此信任的火花，并逐渐演变成一段有意义的合作关系。"],
+      ["Take my friend David, an **ambitious** software engineer who **relocated** to Seattle last year. At first, he would **avoid** **casual** **encounters** in the office kitchen because he felt **uncomfortable** talking about non-work topics. Everything shifted when he decided to **adopt** a simple habit: asking one **thoughtful** question and sharing a **tiny** **detail** about his own life. One Tuesday morning, he **complimented** a **colleague** on a **vintage** jacket. That thirty-second exchange **revealed** they both loved **classic** rock music. Two months later, that **exact** **colleague** **recommended** David to **lead** a **high-profile** **project** across departments.", "拿我的朋友大卫来说，他是一位雄心勃勃的软件工程师，去年刚搬到西雅图。起初，他总是刻意回避在办公室茶水间里的偶遇，因为聊工作以外的话题让他浑身不自在。直到他决定养成一个简单的习惯，一切才发生转变：问一个走心的问题，并分享自己生活中的一个微小细节。某个周二早上，他夸赞了一位同事的复古夹克。那短短三十秒的交流，让他们发现彼此都热爱经典摇滚乐。两个月后，正是那位同事举荐大卫去牵头一个备受瞩目的跨部门项目。"],
+      ["At the end of the day, every great **career** **breakthrough**, every **lasting** friendship, and every **vibrant** **community** begins with a single, **courageous** \"hello.\" So the next time you step into a crowded room, don't **shrink** back into the shadows. **Embrace** the moment, **initiate** the conversation, **lean** into the unknown, and watch how one simple **spark** can **transform** your entire world!", "说到底，每一次重大的职业突破、每一段长久的友谊、每一个充满活力的社区，都始于那一句简单而勇敢的“你好”。所以，下次当你走进一个热闹的房间时，别再缩回角落的阴影里。拥抱当下，主动开启话题，勇敢探向未知，看看这小小的火花将如何彻底改变你的世界！"]
+    ]
+  },
+  {
+    t: "第2篇·职场边界",
+    h: "第2篇：美式职场沟通中的“直接与边界”",
+    c: [
+      ["Why do so many newcomers in American workplaces end up exhausted, **overwhelmed**, and **resentful**? Because they confuse being polite with saying \"yes\" to everything. In the US corporate culture, people don't expect you to **sacrifice** your personal **well-being** just to **avoid** **conflict**. In fact, setting **explicit** boundaries isn't seen as **rude** or **selfish**; it is the **fundamental** mark of a **mature**, **reliable** professional.", "为什么这么多刚进入美国职场的新人最后都变得筋疲力尽、不堪重负甚至心生怨怼？因为他们把“有礼貌”和“对所有事情说好”混为一谈了。在美国企业文化中，没人指望你为了避免冲突而牺牲个人身心健康。事实上，设定清晰的边界不会被看作粗鲁或自私；相反，这是一个成熟、靠谱的职场人的基本标志。"],
+      ["Think about how American teams **operate**. Managers **delegate** tasks quickly and **assume** you will speak up if your **capacity** is maxed out. If you **conceal** your **frustration** and **silently** **absorb** an **excessive** workload, you actually **undermine** the team's **efficiency**. When deadlines **slip** or quality **deteriorates**, nobody **applauds** your silent **endurance**. Instead, they question your **judgement** and **competence**. Open, **transparent** communication allows leaders to **allocate** resources **appropriately** and **prevents** **inevitable** burnout before it **escalates** into a **crisis**.", "想想美式团队是如何运作的。管理者分派任务的速度很快，并且默认如果你的精力已经达到上限，你会主动开口。如果你把挫败感藏在心里，默默吞下过量的工作，你实际上是在破坏团队的效率。一旦截止日期延误或者工作质量下滑，没人会为你的默默忍受鼓掌。相反，他们会质疑你的判断力和胜任力。坦诚、透明的沟通能让领导者合理分配资源，在疲惫演变成危机之前就将它防患于未然。"],
+      ["Consider Sarah, a **talented** product designer at a **fast-paced** startup in Austin. During her first quarter, she **hesitated** to **decline** late-night requests from her **supervisor**, fearing she might **jeopardize** her **promotion**. Within weeks, her **creativity** **vanished** and she started making **careless** errors. Realizing something had to **alter**, she scheduled a **candid** meeting. She calmly **outlined** her **priorities**, **proposed** a **realistic** timeline, and **offered** an **alternative** solution. Far from being **offended**, her boss **praised** her **initiative** and **clarity**.", "看看萨拉的例子，她是奥斯汀一家快节奏初创公司的才华横溢的产品设计师。入职第一个季度，她不敢拒绝主管深夜发来的需求，生怕影响自己的晋升。短短几周内，她的创造力消失殆尽，还开始犯一些粗心的错误。意识到必须做出改变后，她约了一次坦诚的谈话。她冷静地列出了自己的工作优先级，提出了切实可行的时间表，并给出了替代方案。她的老板不仅没有被冒犯，反而称赞了她的主动性和条理性。"],
+      ["At the end of the day, your time is your most **precious** **asset**, and how you **guard** it teaches others how to **treat** you. So stop **apologizing** for having limits. **Articulate** your needs with **confidence**, **negotiate** your workload with **integrity**, **protect** your focus, and watch your **reputation** **soar**!", "说到底，你的时间是你最宝贵的资产，你守护时间的方式，就是在教别人如何对待你。所以，别再为自己有底线而道歉了。自信地表达你的需求，坦荡地协商你的工作量，守护你的专注力，看着你的职场声望一路飙升吧！"]
+    ]
+  },
+  {
+    t: "第3篇·批判思维",
+    h: "第3篇：美式批判性思维与独立判断",
+    c: [
+      ["When everyone in the room nods in **consensus**, do you **instinctively** go along with the crowd, or do you pause and ask, \"Wait a minute—is this actually true?\" In American society, **blind** **conformity** rarely earns **respect**. From college **seminars** to boardroom **debates**, people **admire** individuals who **possess** the **courage** to **challenge** **conventional** **wisdom** and **articulate** an **independent** **perspective**.", "当房间里的每个人都点头表示一致时，你是本能地随大流，还是会停下来问一句：“等一下，这真的是对的吗？”在美国社会，盲目从众很少能赢得尊重。从大学研讨课到董事会辩论，人们欣赏的是那些有勇气挑战传统观念、并能清晰表达独立观点的人。"],
+      ["Here is why **critical** thinking is the **currency** of **leadership** in the US. We live in an era **flooded** with **misleading** headlines, **exaggerated** claims, and **emotional** **propaganda**. If you **accept** every **assertion** at face value without **scrutiny**, you become **vulnerable** to **manipulation**. Americans are raised to **distinguish** **hard** **evidence** from **mere** **speculation**. Whether you are **evaluating** a **business** **proposal** or **voting** on a **local** **policy**, **genuine** **insight** requires you to **dig** beneath the **surface**, **verify** the **source**, and **weigh** **competing** **arguments** **objectively**.", "这就是为什么批判性思维是美国领导力的硬通货。我们生活在一个充斥着误导性标题、夸张言辞和情绪化宣传的时代。如果你不加审视就全盘接受每一个论断，你就会变得极易受人操纵。美国人从小就被教育要区分确凿证据和纯粹猜测。无论你是在评估一份商业提案，还是为一项地方政策投票，真正的洞察力都要求你深入表象之下，核实信息来源，并客观权衡相互冲突的论点。"],
+["Look at how a typical strategy meeting unfolds at a progressive tech firm in Boston. Even when a senior executive presents a compelling vision, junior analysts are encouraged to poke holes in the logic. Last month, a newly hired researcher noticed a subtle flaw in a massive marketing campaign—the data ignored a crucial demographic shift. Instead of staying silent, she respectfully presented her findings. That single intervention saved the company millions of dollars and prevented a public relations disaster.", "看看波士顿一家锐意进取的科技公司的典型战略会议是如何进行的。即便是一位资深高管提出了一个极具说服力的愿景，初级分析师们也会被鼓励去挑出其中的逻辑漏洞。上个月，一位新入职的研究员发现了一场大型营销活动中的一个细微缺陷——数据忽略了一个关键的人口结构变化。她没有保持沉默，而是礼貌地展示了自己的发现。正是这一次干预，为公司省下了数百万美元，也避免了一场公关灾难。"],
+["At the end of the day, an educated mind isn't measured by how many facts it can memorize, but by how sharply it can question them. So never surrender your curiosity to peer pressure. Examine the evidence, embrace healthy scepticism, voice your truth, and become a thinker nobody can easily deceive!", "说到底，衡量一个受过良好教育的大脑，不是看它能背下多少事实，而是看它能多敏锐地提出质疑。所以，永远不要向同伴压力交出你的好奇心。审视证据，拥抱健康的怀疑精神，说出你的真知灼见，成为一个任何人都无法轻易蒙蔽的思考者！"]
+]
+},
+{
+t: "第4篇·理性消费",
+h: "第4篇：美式消费观与理性理财",
+c: [
+["Have you ever bought something you didn't need, with money you didn't have, just to impress people you don't even like? Welcome to the classic trap of modern consumer culture. Across America, flashy advertisements constantly tempt us to equate luxury goods with personal worth. Yet the harsh reality is that chasing status symbols often leads to crippling debt, constant stress, and zero lasting joy.", "你是否曾用自己本没有的钱，买下自己并不需要的东西，只为了给那些你甚至不喜欢的人留下好印象？欢迎来到现代消费文化的经典陷阱。在全美各地，浮夸的广告不断诱惑我们将奢侈品与个人价值画上等号。然而残酷的现实是，追逐身份象征往往只会导致令人窒息的债务、持续不断的压力，以及零持久的快乐。"],
+["Think about the fundamental shift happening among financially savvy Americans today. More people are realizing that true wealth isn't what you display in your driveway; it is the freedom to control your own schedule. When you indulge in impulsive spending, you voluntarily hand over your future autonomy to credit card companies. By contrast, practicing intentional budgeting and living below your means allows you to accumulate capital, weather unexpected emergencies, and invest in experiences that genuinely enrich your soul.", "想想如今精明的美国理财者正在经历的根本性转变。越来越多的人意识到，真正的财富不是你停在车道上炫耀的东西，而是掌控自己时间表的自由。当你放纵自己进行冲动消费时，你就是在自愿把未来的自主权交到信用卡公司手里。相反，践行有意识的预算管理、量入为出，能让你积累资本、抵御突发紧急情况，并把钱投资在真正滋养灵魂的人生体验上。"],
+["Take my neighbor Mark, a high-earning attorney in Chicago who used to lease expensive sports cars and dine at exclusive restaurants every night. Despite his impressive salary, he felt trapped in a golden cage, terrified of losing his job. Two years ago, he decided to downsize his apartment, eliminate unnecessary subscriptions, and automate his savings. Today, his bank balance is thriving, his anxiety has evaporated, and he finally has the flexibility to pursue passion projects.", "拿我的邻居马克来说，他是芝加哥一位高收入律师，过去常年租赁昂贵的跑车，每晚都在高档餐厅用餐。尽管薪水令人羡慕，他却感觉自己被困在金丝雀笼子里，整天提心吊胆怕丢掉工作。两年前，他决定换一套小点的公寓，砍掉不必要的订阅服务，并设置自动储蓄。如今，他的银行存款稳步增长，焦虑感烟消云散，他也终于拥有了去追求热爱事业的灵活性。"],
+["At the end of the day, financial peace isn't built on extravagant purchases; it is built on disciplined habits. So stop measuring your success by the labels on your clothes. Audit your spending, prioritize your freedom, invest in your future, and discover how liberating enough can truly be!", "说到底，财务上的安宁不是靠挥霍无度的购买建立起来的，而是靠自律的习惯筑成的。所以，别再用衣服上的商标来衡量你的成功了。审视你的开支，把自由放在首位，投资你的未来，去发现“知足”究竟能带来多大的解脱！"]
+]
+},
+{
+t: "第5篇·社区志愿",
+h: "第5篇：美式社区精神与志愿文化",
+c: [
+["If a severe storm knocked out the power in your neighborhood tonight, would you know the names of the people living right next door? In an increasingly digital world, it is ironic how isolated we can feel while surrounded by millions. Yet one of the most inspiring pillars of American society is its deep-rooted tradition of civic engagement—the belief that a strong community isn't handed to us by the government, it is built by ordinary citizens showing up for one another.", "如果今晚一场猛烈的暴风雨切断了你们小区的电力，你知道住在隔壁的邻居叫什么名字吗？在这个日益数字化的世界里，讽刺的是，我们被数百万人包围，却依然感到如此孤立。然而，美国社会最鼓舞人心的支柱之一，就是它根深蒂固的公民参与传统——人们相信，一个强大的社区不是政府赐予的，而是由普通公民彼此守望、挺身而出共同建立的。"],
+["Consider why volunteering is woven into the fabric of daily life across the United States. From local food banks to public library boards, countless essential services rely on unpaid residents who donate their time and expertise. Americans view community service not as a charitable favour from above, but as a mutual investment in shared prosperity. When you roll up your sleeves and collaborate with diverse neighbors to solve a common problem, prejudice dissolves, trust flourishes, and strangers transform into an unbreakable support network.", "想想为什么志愿服务会融入美国日常生活的肌理之中。从当地的食物银行到公共图书馆董事会，无数核心公共服务都依赖于无偿奉献时间和专业知识的居民。美国人看待社区服务，不是把它当成居高临下的慈善施舍，而是对共同繁荣的双向投资。当你挽起袖子，与不同背景的邻居合作解决一个共同问题时，偏见就会消融，信任就会蓬勃生长，陌生人也会变成牢不可破的支持网络。"],
+["Look at what happened in a small coastal town in Oregon after a devastating wildfire threatened hundreds of homes. Within hours, local restaurants distributed free meals, retired carpenters repaired damaged roofs, and teenagers organized supply drives for displaced families. Nobody waited for official instructions; everyone instinctively stepped into the gap and offered whatever skills they possessed.", "看看俄勒冈州一个沿海小镇在毁灭性野火威胁数百户家庭后发生了什么。短短几个小时内，当地餐馆分发免费餐食，退休木匠修缮受损屋顶，青少年们则为流离失所的家庭组织物资募捐。没有人在等待官方指令；每个人都本能地填补空缺，献出自己掌握的任何技能。"],
+["At the end of the day, belonging isn't something you find by accident; it is something you create through action. So don't remain a passive spectator in your own city. Identify a local cause, contribute your talents, connect with your neighbors, and experience the profound joy of making a tangible difference!", "说到底，归属感不是你偶然撞见的，而是你通过行动创造出来的。所以，别再做自己城市里的被动旁观者了。找到一项本地公益事业，贡献你的才华，与你的邻居建立连接，去体验实实在在改变世界的深沉喜悦！"]
+]
+}
+];
+const nav=document.getElementById('nav'),box=document.getElementById('box'),pop=document.getElementById('pop'),w=document.getElementById('w'),m=document.getElementById('m');
+function show(i){
+document.querySelectorAll('.btn').forEach((b,k)=>b.classList.toggle('active',k===i));
+box.innerHTML=<div class="title">${A[i].h}</div>+A[i].c.map(p=><div class="p"><div class="en">${p[0].replace(/\*\*(.*?)\*\*/g,'<b>$1</b>')}</div><div class="zh">${p[1]}</div></div>).join('');
+window.scrollTo(0,0);
+}
+A.forEach((a,i)=>{const b=document.createElement('button');b.className='btn';b.innerText=a.t;b.onclick=()=>show(i);nav.appendChild(b)});
+show(0);
+let t=null;
+document.addEventListener('selectionchange',()=>{
+clearTimeout(t);
+t=setTimeout(async()=>{
+const s=window.getSelection().toString().trim();
+if(/^[a-zA-Z-]{2,30}$/.test(s)){
+w.innerText=s;m.innerText='查询中...';pop.classList.add('show');
+try{
+const r=await fetch(https://translated.net{encodeURIComponent(s)}&langpair=en|zh-CN);
+const d=await r.json();
+m.innerText=d?.responseData?.translatedText||'未找到释义';
+}catch(e){m.innerText='网络异常'}
+}
+},450);
+});
