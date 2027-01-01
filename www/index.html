@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>双语阅读器</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #f7f8fa; color: #2c3e50;
+      padding-top: 60px; padding-bottom: 120px;
+    }
+    .navbar {
+      position: fixed; top: 0; left: 0; right: 0; height: 54px;
+      background: #ffffff; border-bottom: 1px solid #e5e7eb;
+      display: flex; align-items: center; overflow-x: auto;
+      padding: 0 12px; gap: 10px; z-index: 100;
+    }
+    .tab-btn {
+      padding: 6px 14px; border-radius: 16px; border: none;
+      background: #f0f2f5; color: #555; font-size: 14px; white-space: nowrap;
+    }
+    .tab-btn.active { background: #2563eb; color: #fff; font-weight: bold; }
+    .container { max-width: 680px; margin: 0 auto; padding: 16px; }
+    .article-title { font-size: 22px; font-weight: bold; margin-bottom: 16px; color: #111; }
+    .paragraph {
+      background: #fff; padding: 14px; border-radius: 10px;
+      margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .en {
+      font-size: 17px; line-height: 1.65; color: #1f2937;
+      margin-bottom: 8px; user-select: text; -webkit-user-select: text;
+    }
+    .zh { font-size: 14px; line-height: 1.5; color: #6b7280; }
+    .dict-popup {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: #1e293b; color: #fff; padding: 18px 20px;
+      border-top-left-radius: 16px; border-top-right-radius: 16px;
+      box-shadow: 0 -4px 12px rgba(0,0,0,0.15);
+      transform: translateY(100%); transition: transform 0.25s ease; z-index: 200;
+    }
+    .dict-popup.show { transform: translateY(0); }
+    .dict-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .dict-word { font-size: 20px; font-weight: bold; color: #38bdf8; }
+    .dict-close { background: none; border: none; color: #94a3b8; font-size: 22px; padding: 0 6px; }
+    .dict-meaning { font-size: 16px; line-height: 1.5; color: #f1f5f9; }
+  </style>
+</head>
+<body>
+
+  <div class="navbar" id="navbar"></div>
+  <div class="container" id="article-container"></div>
+
+  <div class="dict-popup" id="dict-popup">
+    <div class="dict-header">
+      <span class="dict-word" id="dict-word">Word</span>
+      <button class="dict-close" onclick="closePopup()">×</button>
+    </div>
+    <div class="dict-meaning" id="dict-meaning">正在查询释义...</div>
+  </div>
+
+  <script>
+    // ================= 1. 你的文章数据 =================
+    const ARTICLES = [
+      {
+        title: "第一篇",
+        paragraphs: [
+          {
+            en: "holle ssssssssssssssssss",
+            zh: "你好"
+          }
+        ]
+      }
+    ];
+
+    // ================= 2. 渲染文章 =================
+    const navbar = document.getElementById('navbar');
+    const container = document.getElementById('article-container');
+
+    function renderArticle(index) {
+      document.querySelectorAll('.tab-btn').forEach((btn, i) => {
+        btn.classList.toggle('active', i === index);
+      });
+      const article = ARTICLES[index];
+      let html = `<div class="article-title">${article.title}</div>`;
+      article.paragraphs.forEach(p => {
+        html += `<div class="paragraph"><div class="en">${p.en}</div><div class="zh">${p.zh}</div></div>`;
+      });
+      container.innerHTML = html;
+      window.scrollTo(0, 0);
+    }
+
+    ARTICLES.forEach((art, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'tab-btn';
+      btn.innerText = art.title;
+      btn.onclick = () => renderArticle(idx);
+      navbar.appendChild(btn);
+    });
+    renderArticle(0);
+
+    // ================= 3. 长按查词逻辑 =================
+    const popup = document.getElementById('dict-popup');
+    const wordEl = document.getElementById('dict-word');
+    const meaningEl = document.getElementById('dict-meaning');
+    let selectionTimer = null;
+
+    function closePopup() { popup.classList.remove('show'); }
+
+    document.addEventListener('selectionchange', () => {
+      clearTimeout(selectionTimer);
+      selectionTimer = setTimeout(() => {
+        const text = window.getSelection().toString().trim();
+        if (/^[a-zA-Z-]{2,30}$/.test(text)) {
+          lookupWord(text);
+        }
+      }, 450);
+    });
+
+    async function lookupWord(word) {
+      wordEl.innerText = word;
+      meaningEl.innerText = '正在查询中文释义...';
+      popup.classList.add('show');
+
+      try {
+        const res = await fetch(`https://translated.net{encodeURIComponent(word)}&langpair=en|zh-CN`);
+        const data = await res.json();
+        if (data && data.responseData && data.responseData.translatedText) {
+          meaningEl.innerText = data.responseData.translatedText;
+        } else {
+          meaningEl.innerText = '未找到该单词的释义';
+        }
+      } catch (err) {
+        meaningEl.innerText = '查询失败，请检查网络连接';
+      }
+    }
+  </script>
+</body>
+</html>
