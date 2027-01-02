@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-<title>牛津5000词 · 美式演说100篇</title>
+<title>牛津5000词 · 美式演说</title>
 <style>
 :root{--bg:#f7f8fa;--card:#ffffff;--text:#1f2937;--sub:#6b7280;--nav:#ffffff;--border:#e5e7eb;--input-bg:#f9fafb;--title:#111111;--hl:rgba(37,99,235,0.12);--hl-border:#2563eb;--b-color:#2563eb}
 body.dark{--bg:#0f172a;--card:#1e293b;--text:#e2e8f0;--sub:#94a3b8;--nav:#1e293b;--border:#334155;--input-bg:#0f172a;--title:#f8fafc;--hl:rgba(59,130,246,0.2);--hl-border:#3b82f6;--b-color:#60a5fa}
@@ -19,8 +19,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;b
 .title{font-size:19px;font-weight:bold;margin-bottom:16px;color:var(--title);line-height:1.4}
 .p{background:var(--card);padding:14px 16px;border-radius:10px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 
-/* 性能优化：消除渐变重绘动画，启用图层与布局隔离，解决播放1分钟后0.3s卡顿 */
-.sent-pair{padding:8px 10px;margin-bottom:8px;border-radius:8px;border-left:3px solid transparent;contain:layout style}
+.sent-pair{padding:8px 10px;margin-bottom:8px;border-radius:8px;border-left:3px solid transparent}
 .sent-pair:last-child{margin-bottom:0}
 .sent-pair.active-sent{background:var(--hl);border-left-color:var(--hl-border)}
 .en{font-size:17px;line-height:1.65;color:var(--text);margin-bottom:4px}
@@ -28,13 +27,11 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;b
 .zh{font-size:14px;line-height:1.55;color:var(--sub)}
 .zh b{font-weight:700;color:var(--text)}
 
-/* 语言显示模式控制 */
 body.lang-en .zh{display:none}
 body.lang-en .en{margin-bottom:0}
 body.lang-zh .en{display:none}
 body.lang-zh .zh{font-size:16px;color:var(--text)}
 
-/* 底部悬浮音频控制栏 */
 .player-bar{position:fixed;bottom:0;left:0;right:0;background:var(--nav);border-top:1px solid var(--border);padding:8px 10px 10px;z-index:100;box-shadow:0 -2px 10px rgba(0,0,0,.08)}
 .player-inner{max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:7px}
 .progress-row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
@@ -56,7 +53,6 @@ body.lang-zh .zh{font-size:16px;color:var(--text)}
 
 <div class="box" id="box"></div>
 
-<!-- 底部悬浮朗读控制栏 -->
 <div class="player-bar">
   <div class="player-inner">
     <div class="progress-row">
@@ -73,10 +69,11 @@ body.lang-zh .zh{font-size:16px;color:var(--text)}
   </div>
 </div>
 
-<!-- preload="auto" 一次性完整预加载音频，消除播放1分钟时二次流式读取引发的0.3秒卡顿 -->
-<audio id="audioPlayer" preload="auto"></audio>
+<!-- 恢复原生最稳定的 preload="metadata"，彻底消除破音与缓冲区溢出 -->
+<audio id="audioPlayer" preload="metadata"></audio>
 
-<script id="raw-data" type="text/plain">
+<!-- 使用隐藏 textarea 存储文章纯文本，免疫任何标签截断，支持任意篇数和 **加粗** -->
+<textarea id="raw-data" style="display:none;">
 第 1 篇 / 共 100 篇 | 英文总词数：376 词（含牛津5000词：50 词）
 Have you ever walked into a networking event in New York, smiled brightly, and then frozen the second someone asked, "So, what do you do?" Let's be honest. Most of us treat small talk like an awkward chore we just have to endure. We hesitate, offer a vague answer, and immediately retreat to the snack table. Here is the reality: in American culture, small talk isn't a trivial waste of time. It is the ultimate social bridge that turns total strangers into lifelong allies.
 你是否曾走进纽约的一场社交派对，脸上挂着灿烂的微笑，却在别人问出“嘿，你是做什么的”那一秒瞬间僵住？说实话，我们大多数人都把闲聊当成一件不得不硬着头皮忍受的尴尬差事。我们支支吾吾，给出一个含糊不清的回答，然后立刻撤退到零食桌旁。但现实是：在美国文化里，闲聊绝不是微不足道的时间浪费。它是终极的社交桥梁，能把彻头彻尾的陌生人变成一辈子的盟友。
@@ -86,10 +83,28 @@ Take my friend David, an ambitious software engineer who relocated to Seattle la
 拿我的朋友大卫来说，他是一位雄心勃勃的软件工程师，去年刚搬到西雅图。起初，他总是刻意回避在办公室茶水间里的偶遇，因为聊工作以外的话题让他浑身不自在。直到他决定养成一个简单的习惯，一切才发生转变：问一个走心的问题，并分享自己生活中的一个微小细节。某个周二早上，他夸赞了一位同事的复古夹克。那短短三十秒的交流，让他们发现彼此都热爱经典摇滚乐。两个月后，正是那位同事举荐大卫去牵头一个备受瞩目的跨部门项目。
 At the end of the day, every great career breakthrough, every lasting friendship, and every vibrant community begins with a single, courageous "hello." So the next time you step into a crowded room, don't shrink back into the shadows. Embrace the moment, initiate the conversation, lean into the unknown, and watch how one simple spark can transform your entire world!
 说到底，每一次重大的职业突破、每一段长久的友谊、每一个充满活力的社区，都始于那一句简单而勇敢的“你好”。所以，下次当你走进一个热闹的房间时，别再缩回角落的阴影里。拥抱当下，主动开启话题，勇敢探向未知，看看这小小的火花将如何彻底改变你的世界！
-</script>
+第 2 篇 / 共 100 篇 | 英文总词数：378 词（含牛津5000词：50 词）
+Why do so many newcomers in American workplaces end up exhausted, overwhelmed, and resentful? Because they confuse being polite with saying "yes" to everything. In the US corporate culture, people don't expect you to sacrifice your personal well-being just to avoid conflict. In fact, setting explicit boundaries isn't seen as rude or selfish; it is the fundamental mark of a mature, reliable professional.
+为什么这么多刚进入美国职场的新人最后都变得筋疲力尽、不堪重负甚至心生怨怼？因为他们把“有礼貌”和“对所有事情说好”混为一谈了。在美国企业文化中，没人指望你为了避免冲突而牺牲个人身心健康。事实上，设定清晰的边界不会被看作粗鲁或自私；相反，这是一个成熟、靠谱的职场人的基本标志。
+Think about how American teams operate. Managers delegate tasks quickly and assume you will speak up if your capacity is maxed out. If you conceal your frustration and silently absorb an excessive workload, you actually undermine the team's efficiency. When deadlines slip or quality deteriorates, nobody applauds your silent endurance. Instead, they question your judgement and competence. Open, transparent communication allows leaders to allocate resources appropriately and prevents inevitable burnout before it escalates into a crisis.
+想想美式团队是如何运作的。管理者分派任务的速度很快，并且默认如果你的精力已经达到上限，你会主动开口。如果你把挫败感藏在心里，默默吞下过量的工作，你实际上是在破坏团队的效率。一旦截止日期延误或者工作质量下滑，没人会为你的默默忍受鼓掌。相反，他们会质疑你的判断力和胜任力。坦诚、透明的沟通能让领导者合理分配资源，在疲惫演变成危机之前就将它防患于未然。
+Consider Sarah, a talented product designer at a fast-paced startup in Austin. During her first quarter, she hesitated to decline late-night requests from her supervisor, fearing she might jeopardize her promotion. Within weeks, her creativity vanished and she started making careless errors. Realizing something had to alter, she scheduled a candid meeting. She calmly outlined her priorities, proposed a realistic timeline, and offered an alternative solution. Far from being offended, her boss praised her initiative and clarity.
+看看萨拉的例子，她是奥斯汀一家快节奏初创公司的才华横溢的产品设计师。入职第一个季度，她不敢拒绝主管深夜发来的需求，生怕影响自己的晋升。短短几周内，她的创造力消失殆尽，还开始犯一些粗心的错误。意识到必须做出改变后，她约了一次坦诚的谈话。她冷静地列出了自己的工作优先级，提出了切实可行的时间表，并给出了替代方案。她的老板不仅没有被冒犯，反而称赞了她的主动性和条理性。
+At the end of the day, your time is your most precious asset, and how you guard it teaches others how to treat you. So stop apologizing for having limits. Articulate your needs with confidence, negotiate your workload with integrity, protect your focus, and watch your reputation soar!
+说到底，你的时间是你最宝贵的资产，你守护时间的方式，就是在教别人如何对待你。所以，别再为自己有底线而道歉了。自信地表达你的需求，坦荡地协商你的工作量，守护你的专注力，看着你的职场声望一路飙升吧！
+第 3 篇 / 共 100 篇 | 英文总词数：374 词（含牛津5000词：50 词）
+Walk into any American coffee shop, and you will see dozens of people staring at laptops, chasing urgent deadlines, yet feeling strangely unfulfilled. We live in a culture that glorifies being busy, yet we rarely pause to evaluate whether our constant motion actually yields substantial results. Here is the truth: true productivity isn't about squeezing more tasks into your schedule; it is about ruthlessly eliminating what doesn't matter.
+走进美国任何一家咖啡馆，你都会看到几十个人盯着笔记本电脑，追赶着紧急的截止日期，内心却感到莫名的空虚。我们生活在一个崇尚忙碌的文化里，却很少停下来评估：这种连轴转的状态是否真的带来了实质性的成果。真相是：真正的高效不在于把更多任务塞进日程表，而在于果断剔除那些无关紧要的事情。
+Think about the hidden cost of distraction. Every time you interrupt deep work to glance at a notification, your brain suffers a cognitive penalty. Studies demonstrate that it takes over twenty minutes to regain full concentration. When we scatter our energy across numerous trivial obligations, we compromise our intellectual output and accumulate chronic stress. Successful Americans cultivate a deliberate routine that safeguards their peak mental hours from external interference.
+想想分心带来的隐性代价。每次你打断深度工作去瞥一眼手机通知，大脑都会承受一次认知损耗。研究表明，重新找回完全的专注需要二十多分钟。当我们把精力分散在无数琐碎的杂事上时，就会拉低智力产出的质量，并积攒下长期的压力。成功的美国人会刻意培养一种规律的作息，保护自己思维最敏锐的黄金时段不受外界干扰。
+Look at Marcus, a veteran architect in Chicago who used to drown in back-to-back meetings. His inbox dominated his mornings, leaving him exhausted by noon. One month, he implemented a strict rule: no meetings before eleven, and his phone stayed in silent mode inside a drawer. Initially, clients were sceptical, worried they couldn't reach him instantly. Yet within sixty days, Marcus delivered superior designs ahead of schedule, earning widespread admiration across his firm.
+看看马库斯的例子，他是芝加哥一位资深的建筑师，过去常常淹没在接连不断的会议中。每天早上他的时间都被收件箱支配，到了中午就已经精疲力竭。有个月，他立下一条铁律：上午十一点前不开任何会议，手机调成静音锁进抽屉。起初，客户们心存疑虑，担心无法第一时间联系上他。然而不到六十天，马库斯就提前交付了更出色的设计方案，赢得了全公司的广泛赞誉。
+At the end of the day, time is the only currency you can never earn back once it is spent. So stop measuring your worth by how exhausted you feel at night. Audit your commitments, silence the noise, defend your attention, and invest your finest hours in the pursuit of excellence!
+说到底，时间是唯一一种一旦花掉就永远赚不回来的货币。所以，别再用晚上有多疲惫来衡量自己的价值了。审视你的承诺，屏蔽外界的噪音，捍卫你的注意力，把你最宝贵的时间投入到对卓越的追求中吧！
+
+</textarea>
 
 <script>
-// 1. 智能切分英文句子与中文句子
 function splitEnSentences(text) {
   let safe = text.replace(/\b(Mr|Mrs|Ms|Dr|Prof|St|vs|etc|e\.g|i\.e)\./gi, '$1__DOT__');
   let parts = safe.match(/[^.!?]+[.!?]+["”'’]?|[^.!?]+$/g) || [safe];
@@ -114,7 +129,8 @@ function parseArticles(raw) {
       const num = m ? m[1] : (list.length + 1);
       cur = { t: `第 ${num} 篇`, h: line, c: [] };
     } else if (cur) {
-      if (/^[*A-Za-z"“'‘]/.test(line)) {
+      const cleanLine = line.replace(/^\*+/, '');
+      if (/^[A-Za-z"“'‘]/.test(cleanLine)) {
         const nextLine = (i + 1 < lines.length && !/^第\s*\d+\s*篇/.test(lines[i + 1])) ? lines[i + 1] : '';
         cur.c.push({ e: line, z: nextLine });
         if (nextLine) i++;
@@ -131,7 +147,7 @@ function parseArticles(raw) {
   return list;
 }
 
-const A = parseArticles(document.getElementById('raw-data').textContent);
+const A = parseArticles(document.getElementById('raw-data').value);
 const sel = document.getElementById('artSelect');
 const box = document.getElementById('box');
 const prevBtn = document.getElementById('prevBtn');
@@ -140,9 +156,7 @@ const themeBtn = document.getElementById('themeBtn');
 const langBtn = document.getElementById('langBtn');
 let currentIdx = 0;
 
-// --- 中英 / 纯英 / 纯中 切换 ---
 let langMode = parseInt(localStorage.getItem('tts_lang_mode') || '0', 10);
-
 function applyLangMode() {
   document.body.classList.remove('lang-en', 'lang-zh');
   if (langMode === 0) {
@@ -156,13 +170,11 @@ function applyLangMode() {
   }
   localStorage.setItem('tts_lang_mode', langMode);
 }
-
 function cycleLangMode() {
   langMode = (langMode + 1) % 3;
   applyLangMode();
 }
 
-// --- 定时关闭（关闭/30分钟/60分钟） ---
 const timerBtn = document.getElementById('timerBtn');
 const timerOptions = [0, 30, 60];
 let timerOptionIdx = 0;
@@ -173,7 +185,6 @@ function cycleSleepTimer() {
   timerOptionIdx = (timerOptionIdx + 1) % timerOptions.length;
   const mins = timerOptions[timerOptionIdx];
   clearInterval(sleepInterval);
-
   if (mins === 0) {
     sleepEndTime = 0;
     timerBtn.innerText = '定时:关';
@@ -212,7 +223,6 @@ function updateTimerDisplay() {
   timerBtn.innerText = `${m}:${String(s).padStart(2, '0')}`;
 }
 
-// --- 音频播放、调速、循环与自动滚动（零卡顿重构版） ---
 const audio = document.getElementById('audioPlayer');
 const playBtn = document.getElementById('playBtn');
 const speedBtn = document.getElementById('speedBtn');
@@ -251,7 +261,7 @@ function formatTime(sec) {
 
 function applyPlaybackRate() {
   const rate = speeds[speedIdx] || 1.0;
-  if (audio.playbackRate !== rate) {
+  if (Math.abs(audio.playbackRate - rate) > 0.01) {
     audio.playbackRate = rate;
   }
 }
@@ -307,13 +317,11 @@ function seekAudio(val) {
 function syncScrollAndHighlight() {
   if (!audio.duration || !sentTimings.length) return;
   const ratio = audio.currentTime / audio.duration;
-  
   let activeIdx = lastActiveSentIdx >= 0 ? lastActiveSentIdx : 0;
   if (ratio < sentTimings[activeIdx].startRatio || ratio > sentTimings[activeIdx].endRatio) {
     activeIdx = sentTimings.findIndex(t => ratio >= t.startRatio && ratio <= t.endRatio);
     if (activeIdx === -1) activeIdx = 0;
   }
-
   if (activeIdx !== lastActiveSentIdx) {
     if (lastActiveSentIdx >= 0 && sentElements[lastActiveSentIdx]) {
       sentElements[lastActiveSentIdx].classList.remove('active-sent');
@@ -364,7 +372,6 @@ audio.addEventListener('ended', () => {
   }
 });
 
-// --- 主题与文章渲染（支持 **加粗** 自动高亮） ---
 function applyTheme(dark) {
   document.body.classList.toggle('dark', dark);
   themeBtn.innerText = dark ? '☀️' : '🌙';
@@ -394,7 +401,6 @@ function show(i, restoreScroll = false, autoPlay = false) {
 
   const wasPlaying = !audio.paused;
   audio.src = getAudioPath(i);
-  audio.load();
   seekBar.value = 0;
   curTimeEl.innerText = '00:00';
   durTimeEl.innerText = '00:00';
