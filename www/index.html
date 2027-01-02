@@ -973,11 +973,12 @@ Consider the person standing here today compared to day one. Every paragraph you
 看看今天站在这里的自己，与第一天相比有多么不同。你攻克的每一个段落都拓宽了你的思想视野，打磨了你的口语节奏，并赋予你底气，让你能够带着真诚的沉稳与温暖，走进美国的任何一间教室、董事会或社区街坊。
 At the end of the day, this hundredth speech is not your finish line—it is your launch pad. So step onto the world's stage, speak with conviction, listen with empathy, live with courage, and let your voice inspire every room you enter!
 说到底，这第一百篇演讲绝不是你的终点线——它是你的发射台。所以，踏上世界的舞台吧，带着信念去表达，怀着同理心去倾听，鼓足勇气去生活，让你的声音照亮你走进的每一个房间！
+
 </script>
 
 <script>
 function splitEnSentences(text) {
-  let safe = text.replace(/(Mr|Mrs|Ms|Dr|Prof|St|vs|etc|e\.g|i\.e)\./gi, '$1__DOT__');
+  let safe = text.replace(/\b(Mr|Mrs|Ms|Dr|Prof|St|vs|etc|e\.g|i\.e)\./gi, '$1__DOT__');
   let parts = safe.match(/[^.!?]+[.!?]+["”'’]?|[^.!?]+$/g) || [safe];
   return parts.map(s => s.replace(/__DOT__/g, '.').trim()).filter(s => s.length > 0);
 }
@@ -989,8 +990,7 @@ function splitZhSentences(text) {
 }
 
 function parseArticles(raw) {
-  const lines = raw.split(/?
-/).map(l => l.trim()).filter(l => l.length > 0);
+  const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
   const list = [];
   let cur = null;
   for (let i = 0; i < lines.length; i++) {
@@ -1118,92 +1118,9 @@ window.addEventListener('touchstart', () => {
   userScrollPauseTimer = setTimeout(() => { userTouchScrolling = false; }, 3000);
 }, { passive: true });
 
-const audioBlobCache = new Map();
-const audioFetchPromises = new Map();
-
 function getAudioPath(idx) {
   const num = (A[idx] && A[idx].num) ? A[idx].num : (idx + 1);
   return `audio/art_${String(num).padStart(2, '0')}.mp3`;
-}
-
-function preloadAudioBlob(idx) {
-  if (idx < 0 || idx >= A.length) return Promise.resolve('');
-  const path = getAudioPath(idx);
-  if (audioBlobCache.has(path)) {
-    return Promise.resolve(audioBlobCache.get(path));
-  }
-  if (audioFetchPromises.has(path)) {
-    return audioFetchPromises.get(path);
-  }
-  const p = fetch(path)
-    .then(res => {
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      return res.arrayBuffer();
-    })
-    .then(buf => {
-      const blob = new Blob([buf], { type: 'audio/mpeg' });
-      const blobUrl = URL.createObjectURL(blob);
-      audioBlobCache.set(path, blobUrl);
-      audioFetchPromises.delete(path);
-      return blobUrl;
-    })
-    .catch(() => {
-      audioFetchPromises.delete(path);
-      return path;
-    });
-  audioFetchPromises.set(path, p);
-  return p;
-}
-
-function fadeInAudio(el, durationMs = 35) {
-  try {
-    el.volume = 0;
-    const steps = 7;
-    const interval = durationMs / steps;
-    let step = 0;
-    const timer = setInterval(() => {
-      step++;
-      if (step >= steps || el.paused) {
-        el.volume = 1;
-        clearInterval(timer);
-      } else {
-        el.volume = Math.min(1, step / steps);
-      }
-    }, interval);
-  } catch (e) {
-    el.volume = 1;
-  }
-}
-
-async function loadAndPlayArticleAudio(idx, autoPlay) {
-  const rawPath = getAudioPath(idx);
-  const targetIdx = idx;
-  if (!autoPlay) {
-    playBtn.innerText = '⏳ 缓冲中...';
-  }
-  const resolvedUrl = await preloadAudioBlob(idx);
-  if (currentIdx !== targetIdx) return;
-
-  if (audio.src !== resolvedUrl && !audio.src.endsWith(resolvedUrl)) {
-    audio.src = resolvedUrl;
-  }
-  if (!autoPlay && audio.paused) {
-    playBtn.innerText = '▶ 朗读';
-  }
-  if (idx + 1 < A.length) {
-    preloadAudioBlob(idx + 1);
-  }
-  if (autoPlay) {
-    fadeInAudio(audio);
-    audio.play().catch(() => {
-      if (resolvedUrl !== rawPath) {
-        audio.src = rawPath;
-        audio.play().catch(() => alert('未找到音频文件：' + rawPath));
-      } else {
-        alert('未找到音频文件：' + rawPath);
-      }
-    });
-  }
 }
 
 function formatTime(sec) {
@@ -1260,16 +1177,9 @@ function cycleLoopMode() {
   updateLoopUI();
 }
 
-async function togglePlay() {
+function togglePlay() {
   if (audio.paused) {
-    if (!audio.src || audio.src === window.location.href) {
-      await loadAndPlayArticleAudio(currentIdx, true);
-      return;
-    }
-    fadeInAudio(audio);
-    audio.play().catch(() => {
-      loadAndPlayArticleAudio(currentIdx, true);
-    });
+    audio.play().catch(() => alert('未找到音频文件：' + getAudioPath(currentIdx)));
   } else {
     audio.pause();
   }
@@ -1383,15 +1293,16 @@ function show(i, restoreScroll = false, autoPlay = false) {
   prevBtn.disabled = (i === 0);
   nextBtn.disabled = (i === A.length - 1);
 
-  audio.pause();
-  audio.removeAttribute('src');
+  audio.src = getAudioPath(i);
   seekBar.value = 0;
   curTimeEl.innerText = '00:00';
   durTimeEl.innerText = '00:00';
   playBtn.innerText = '▶ 朗读';
   lastActiveSentIdx = -1;
 
-  loadAndPlayArticleAudio(i, autoPlay);
+  if (autoPlay) {
+    audio.play().catch(() => {});
+  }
 
   let globalSentCounter = 0;
   const allSentWeights = [];
